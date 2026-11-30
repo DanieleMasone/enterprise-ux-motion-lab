@@ -29,7 +29,7 @@ export function EngineeringGuide() {
           <code> src/app/</code>; domain records in <code>src/data/</code>; reusable primitives in <code>src/ui/</code>;
           and feature behavior under <code>src/features/</code>.
         </p>
-        <pre aria-label="Source directory structure"><code>{`src/
+        <pre tabIndex={0} aria-label="Source directory structure"><code>{`src/
   app/                 global shell and preference state
   data/                domain records and models
   docs/                authored HTML guide pages
@@ -78,6 +78,11 @@ export function EngineeringGuide() {
           containment and restoration, live status regions, and explicit expanded/selected state. The source-controlled
           accessibility checklist is updated when interaction behavior changes.
         </p>
+        <p>
+          Playwright runs axe against settled dashboard, dialog, data, and guide states across light and dark themes and
+          desktop and mobile widths. It checks the automated WCAG 2.2 A and AA rules available in axe. Keyboard, screen
+          reader, and reduced-motion review are still needed, and passing scans cannot establish WCAG conformance.
+        </p>
       </section>
 
       <section className="documentation-section" id="testing">
@@ -97,7 +102,10 @@ export function EngineeringGuide() {
           </div>
           <div>
             <dt>Coverage</dt>
-            <dd>Vitest V8 emits text, HTML, LCOV, and JSON summary reports without targeting arbitrary 100% coverage.</dd>
+            <dd>
+              Vitest V8 enforces global floors of 93% statements, 93% branches, 92% functions, and 94% lines.
+              The run emits text, HTML, LCOV, and JSON summary reports.
+            </dd>
           </div>
         </dl>
         <p>
@@ -123,11 +131,16 @@ export function EngineeringGuide() {
         <h2>CI and Pages</h2>
         <ol>
           <li>Install dependencies deterministically with <code>npm ci</code>.</li>
-          <li>Run typecheck, unit tests, coverage, the multi-page production build, and TypeDoc.</li>
+          <li>Run typecheck, the unit and component suite with coverage enforcement, the production build, and TypeDoc.</li>
           <li>Install Chromium only for focused Playwright E2E tests.</li>
           <li>Assemble dashboard, guides, coverage, TypeDoc, and <code>.nojekyll</code> into <code>pages-dist/</code>.</li>
-          <li>Upload and deploy only outside pull requests.</li>
+          <li>Upload and deploy only from <code>main</code> outside pull requests.</li>
         </ol>
+        <p>
+          Verification reads repository contents and Pages metadata. The deployment job alone can write to Pages and
+          request an OIDC token. Actions use reviewed release commit SHAs, and checkout credentials are unavailable to
+          later steps.
+        </p>
         <p>
           The authored guides are Vite build entries at <code>/user-guide/</code> and <code>/engineering/</code>. TypeDoc stays
           at <code>/docs/</code>, and coverage stays at <code>/coverage/</code>.
@@ -149,7 +162,7 @@ export function EngineeringGuide() {
         </p>
         <p>
           The current Vite build reports approximately <strong>367.30 kB</strong> of dashboard JavaScript
-          (<strong>116.91 kB</strong> gzip) and <strong>15.89 kB</strong> of dashboard CSS
+          (<strong>116.91 kB</strong> gzip) and <strong>15.92 kB</strong> of dashboard CSS
           (<strong>3.96 kB</strong> gzip), including shared UI assets.
         </p>
       </section>

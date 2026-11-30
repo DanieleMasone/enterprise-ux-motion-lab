@@ -33,10 +33,11 @@ This repository demonstrates senior frontend architecture and functional UX moti
 - Prefer meaningful interaction assertions over render-only tests.
 - Cover command palette behavior, filters, expandable panels, loading states, empty states, degraded states, theme and density controls, and reduced-motion policy where relevant.
 - Keep Playwright E2E tests focused on critical user journeys and real UX behavior.
+- Keep the focused Chromium axe checks passing and retain manual accessibility review for interaction changes.
 - Do not add brittle screenshot tests unless a visual regression risk clearly justifies them.
 - Keep Playwright reports and traces out of git.
 - Preserve CI runtime by avoiding unnecessary browser matrices and oversized E2E suites.
-- Keep `npm run test` and `npm run test:coverage` passing.
+- Keep `npm run test` and the native Vitest floors enforced by `npm run test:coverage` passing.
 - Keep `npm run test:e2e` passing when browser-level behavior changes.
 - Do not fake coverage.
 
@@ -69,6 +70,7 @@ This repository demonstrates senior frontend architecture and functional UX moti
 - Keep the CI workflow focused: install, typecheck, test, coverage, build, docs, package, deploy.
 - Install Playwright browsers only for the E2E step, and use Chromium unless another browser adds clear value.
 - Avoid obsolete GitHub Actions versions.
+- Pin GitHub Actions to commit SHAs verified against upstream releases. Keep Pages write and OIDC permissions in the deployment job.
 
 ## Dependency Policy
 

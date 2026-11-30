@@ -23,6 +23,7 @@ Use this checklist when changing interaction behavior, layout density, motion, o
 - Focus-visible styling remains visible in light and dark themes.
 - Primary controls and guide skip links retain readable text contrast on the accent background in both themes.
 - Medium-severity filters and status badges retain readable text contrast on their tinted backgrounds in both themes.
+- Degraded banner text retains readable contrast on its warning background in both themes.
 
 ## State Communication
 
@@ -47,9 +48,12 @@ Use this checklist when changing interaction behavior, layout density, motion, o
 - Command palette stays within the viewport on desktop and mobile.
 - All command results remain fully reachable by scrolling at constrained heights, including 1024x768 tablet landscape.
 - User and Engineering Guide navigation remains readable without page-level overflow.
+- The Engineering Guide source tree is keyboard-scrollable at narrow widths.
 
 ## Verification
 
 - Run `npm run test` after behavior changes.
 - Run `npm run test:e2e` after command palette, responsive layout, theme, density, or filter changes.
+- Run `npm run test:e2e -- e2e/accessibility.spec.ts` for the focused axe scans of dashboard and guide states.
+- Review keyboard navigation, screen reader announcements, focus visibility, and reduced motion manually when those behaviors change.
 - Run `npm run test:coverage` before publishing changes that affect shared behavior.

@@ -139,7 +139,6 @@
 }
 
 .dashboard__toolbar p,
-.degraded-banner p,
 .empty-state p {
   color: var(--color-muted);
   margin: var(--space-1) 0 0;
@@ -242,6 +241,10 @@
 
 .degraded-banner strong {
   display: block;
+}
+
+.degraded-banner p {
+  margin: var(--space-1) 0 0;
 }
 
 .status-badge {
