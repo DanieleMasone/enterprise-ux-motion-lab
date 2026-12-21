@@ -1,5 +1,5 @@
-import { AnimatePresence, motion } from "motion/react";
-import type { ChangeEvent, RefObject } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { useId, useRef, type ChangeEvent, type RefObject } from "react";
 import { kpiMetrics, riskRecords, type KpiMetric, type RiskRecord, type RiskSeverity, type RiskStatus } from "../../data";
 import type { DataState } from "../../app/app-state";
 import { motionTokens } from "../../motion/motion.tokens";
@@ -48,6 +48,14 @@ export function RiskDashboard({
   const filteredRecords = filterRiskRecords(sourceRecords, filters);
   const regions = getRiskRegions(records);
   const isFiltered = !areRiskFiltersDefault(filters);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = filterSearchRef ?? searchRef;
+  const isLoading = dataState === "loading";
+
+  const clearFiltersFromButton = () => {
+    searchInputRef.current?.focus();
+    onClearFilters();
+  };
 
   const updateQuery = (event: ChangeEvent<HTMLInputElement>) => {
     onFiltersChange({ ...filters, query: event.target.value });
@@ -66,7 +74,7 @@ export function RiskDashboard({
   };
 
   return (
-    <main className="dashboard" id="dashboard">
+    <main className="dashboard" id="dashboard" tabIndex={-1}>
       <section className="dashboard__summary" aria-label="Risk summary">
         {kpis.map((metric, index) => (
           <motion.article
@@ -93,16 +101,19 @@ export function RiskDashboard({
         <div className="dashboard__toolbar">
           <div>
             <h1 id="risk-queue-heading">Operational risk queue</h1>
-            <p>
-              {dataState === "loading"
+            <p role="status">
+              {dataState === "degraded" && <span className="visually-hidden">Telemetry delay detected. </span>}
+              {isLoading
                 ? "Refreshing verified signals."
-                : `${filteredRecords.length} visible signals across governed controls.`}
+                : `${filteredRecords.length} visible ${filteredRecords.length === 1 ? "signal" : "signals"}.`}
             </p>
           </div>
-          <div className="dashboard__toolbar-meta">
-            <StatusBadge label={dataState === "degraded" ? "degraded" : "live"} />
-            <span>Updated 12 min ago</span>
-          </div>
+          {(dataState === "live" || dataState === "degraded") && (
+            <div className="dashboard__toolbar-meta">
+              <StatusBadge label={dataState} />
+              <span>Updated 12 min ago</span>
+            </div>
+          )}
         </div>
 
         <DegradedBanner visible={dataState === "degraded"} />
@@ -119,7 +130,7 @@ export function RiskDashboard({
               aria-label="Search risks"
               onChange={updateQuery}
               placeholder="Service, owner, signal, or region"
-              ref={filterSearchRef}
+              ref={searchInputRef}
               type="search"
               value={filters.query}
             />
@@ -160,13 +171,13 @@ export function RiskDashboard({
               </motion.button>
             ))}
           </div>
-          <Button disabled={!isFiltered} onClick={onClearFilters} variant="ghost">
+          <Button disabled={!isFiltered} onClick={clearFiltersFromButton} variant="ghost">
             Clear filters
           </Button>
         </motion.section>
 
-        {dataState === "loading" ? (
-          <SkeletonBlock rows={6} />
+        {isLoading ? (
+          <div aria-hidden="true"><SkeletonBlock rows={6} /></div>
         ) : filteredRecords.length === 0 ? (
           <EmptyState
             actionLabel={isFiltered ? "Clear filters" : undefined}
@@ -175,7 +186,7 @@ export function RiskDashboard({
                 ? "No signals match the current search, severity, region, and status constraints."
                 : "No verified signals are currently in the operational queue."
             }
-            onAction={isFiltered ? onClearFilters : undefined}
+            onAction={isFiltered ? clearFiltersFromButton : undefined}
             title={isFiltered ? "No risk signals match filters" : "No verified risk signals"}
           />
         ) : (
@@ -199,14 +210,15 @@ interface RiskTableProps {
 }
 
 function RiskTable({ expandedId, records, reduceMotion, onExpandedChange }: RiskTableProps) {
+  const captionId = useId();
   const toggleExpanded = (recordId: string) => {
     onExpandedChange(expandedId === recordId ? null : recordId);
   };
 
   return (
-    <div className="risk-table-shell">
+    <div aria-labelledby={captionId} className="risk-table-shell" role="region" tabIndex={0}>
       <table className="risk-table">
-        <caption>Dense anomaly and risk signal table</caption>
+        <caption className="visually-hidden" id={captionId}>Dense anomaly and risk signal table</caption>
         <thead>
           <tr>
             <th scope="col">Signal</th>
@@ -282,46 +294,60 @@ function RiskTableRow({ expanded, record, reduceMotion, onToggle }: RiskTableRow
         <td>{record.slaHours}h</td>
         <td>{record.impact}</td>
         <td>
-          <Button aria-expanded={expanded} aria-controls={`${record.id}-detail`} onClick={onToggle} variant="ghost">
+          <Button
+            aria-controls={expanded ? `${record.id}-detail` : undefined}
+            aria-expanded={expanded}
+            aria-label={`${expanded ? "Hide" : "View"} details for ${record.service} (${record.id})`}
+            onClick={onToggle}
+            variant="ghost"
+          >
             {expanded ? "Hide" : "View"}
           </Button>
         </td>
       </motion.tr>
       <AnimatePresence initial={false}>
-        {expanded ? (
-          <motion.tr
-            animate={{ opacity: 1 }}
-            className="risk-table__detail-row"
-            exit={{ opacity: 0 }}
-            initial={{ opacity: 0 }}
-            transition={getTransition("panel", reduceMotion)}
-          >
-            <td colSpan={8}>
-              <motion.div
-                animate={{ height: "auto", opacity: 1, y: 0 }}
-                className="risk-detail"
-                exit={{ height: 0, opacity: 0, y: reduceMotion ? 0 : -motionTokens.distance.subtle }}
-                id={`${record.id}-detail`}
-                initial={{ height: 0, opacity: 0, y: reduceMotion ? 0 : motionTokens.distance.subtle }}
-                transition={getTransition("panel", reduceMotion)}
-              >
-                <div>
-                  <span>Root cause</span>
-                  <p>{record.rootCause}</p>
-                </div>
-                <div>
-                  <span>Recommended action</span>
-                  <p>{record.recommendedAction}</p>
-                </div>
-                <div>
-                  <span>Audit context</span>
-                  <p>{record.auditContext}</p>
-                </div>
-              </motion.div>
-            </td>
-          </motion.tr>
-        ) : null}
+        {expanded && <RiskDetailRow record={record} reduceMotion={reduceMotion} />}
       </AnimatePresence>
     </>
+  );
+}
+
+function RiskDetailRow({ record, reduceMotion }: Pick<RiskTableRowProps, "record" | "reduceMotion">) {
+  const isPresent = useIsPresent();
+  const transition = getTransition("panel", reduceMotion);
+
+  return (
+    <motion.tr
+      animate={{ opacity: 1 }}
+      className="risk-table__detail-row"
+      exit={{ opacity: 0 }}
+      inert={!isPresent}
+      initial={{ opacity: 0 }}
+      transition={transition}
+    >
+      <td colSpan={8}>
+        <motion.div
+          animate={{ height: "auto", opacity: 1, y: 0 }}
+          className="risk-detail"
+          exit={{ height: 0, opacity: 0, y: reduceMotion ? 0 : -motionTokens.distance.subtle }}
+          id={`${record.id}-detail`}
+          initial={{ height: 0, opacity: 0, y: reduceMotion ? 0 : motionTokens.distance.subtle }}
+          transition={transition}
+        >
+          <div>
+            <span>Root cause</span>
+            <p>{record.rootCause}</p>
+          </div>
+          <div>
+            <span>Recommended action</span>
+            <p>{record.recommendedAction}</p>
+          </div>
+          <div>
+            <span>Audit context</span>
+            <p>{record.auditContext}</p>
+          </div>
+        </motion.div>
+      </td>
+    </motion.tr>
   );
 }

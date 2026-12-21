@@ -23,7 +23,7 @@ describe("DocumentationLayout", () => {
 
     expect(screen.getByRole("link", { name: "User guide" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("navigation", { name: "User Guide sections" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Skip to guide content" })).toHaveAttribute("href", "#guide-content");
+    expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute("href", "#guide-content");
 
     await user.click(screen.getByRole("button", { name: "Dark" }));
 

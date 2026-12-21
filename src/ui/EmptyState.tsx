@@ -12,7 +12,7 @@ export interface EmptyStateProps {
  */
 export function EmptyState({ title, message, actionLabel, onAction }: EmptyStateProps) {
   return (
-    <section className="empty-state" aria-live="polite">
+    <section className="empty-state">
       <h2>{title}</h2>
       <p>{message}</p>
       {actionLabel && onAction ? (

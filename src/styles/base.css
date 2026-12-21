@@ -5,12 +5,13 @@
   --color-surface: #ffffff;
   --color-surface-muted: #eef2ef;
   --color-border: #cfd8d3;
-  --color-border-strong: #9eaaa5;
+  --color-control-border: #6d7f76;
   --color-text: #18201d;
   --color-muted: #5f6f68;
   --color-accent: #0f766e;
   --color-accent-strong: #115e59;
   --color-blue: #1d4ed8;
+  --color-blue-soft: color-mix(in srgb, var(--color-blue) 18%, transparent);
   --color-red: #b42318;
   --color-red-soft: #f8d7d4;
   --color-amber: #8a5600;
@@ -68,7 +69,7 @@
   --color-surface: #191f1b;
   --color-surface-muted: #202822;
   --color-border: #334139;
-  --color-border-strong: #607169;
+  --color-control-border: #7d9287;
   --color-text: #edf2ee;
   --color-muted: #aab8b1;
   --color-accent: #2dd4bf;
@@ -102,7 +103,6 @@ html {
 
 body {
   margin: 0;
-  min-width: 320px;
 }
 
 button,
@@ -121,8 +121,17 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-accent) 62%, transparent);
+  outline: 3px solid var(--color-accent-strong);
   outline-offset: 2px;
+}
+
+.visually-hidden {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

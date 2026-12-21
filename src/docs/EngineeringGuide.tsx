@@ -74,14 +74,16 @@ export function EngineeringGuide() {
       <section className="documentation-section" id="accessibility">
         <h2>Accessibility strategy</h2>
         <p>
-          The product favors native controls, visible focus, named control groups, semantic table structure, dialog focus
-          containment and restoration, live status regions, and explicit expanded/selected state. The source-controlled
-          accessibility checklist is updated when interaction behavior changes.
+          The dashboard and guides share theme preferences and a skip link. Named table scroll regions expose the dense
+          layouts to keyboard users. The command palette makes the dashboard inert while open and restores focus after
+          dismissal. A persistent queue status announces changes to the result count and telemetry state.
         </p>
         <p>
           Playwright runs axe against settled dashboard, dialog, data, and guide states across light and dark themes and
-          desktop and mobile widths. It checks the automated WCAG 2.2 A and AA rules available in axe. Keyboard, screen
-          reader, and reduced-motion review are still needed, and passing scans cannot establish WCAG conformance.
+          desktop and mobile widths. Interaction tests also cover focus recovery, keyboard scrolling, and text spacing at
+          320px. The scans exercise the WCAG 2.2 A and AA rules available in axe. Review keyboard, screen reader, and
+          reduced-motion behavior separately when interactions change. Check the generated TypeDoc and coverage pages
+          separately because they have their own markup and styles.
         </p>
       </section>
 
@@ -161,9 +163,9 @@ export function EngineeringGuide() {
           architecture changes.
         </p>
         <p>
-          The current Vite build reports approximately <strong>367.30 kB</strong> of dashboard JavaScript
-          (<strong>116.91 kB</strong> gzip) and <strong>15.92 kB</strong> of dashboard CSS
-          (<strong>3.96 kB</strong> gzip), including shared UI assets.
+          The current Vite build reports approximately <strong>367.99 kB</strong> of dashboard JavaScript
+          (<strong>117.24 kB</strong> gzip) and <strong>16.31 kB</strong> of dashboard CSS
+          (<strong>4.35 kB</strong> gzip), including shared UI assets.
         </p>
       </section>
     </DocumentationLayout>

@@ -1,59 +1,83 @@
 import { MotionConfig } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CommandPalette, type CommandAction } from "../features/command-palette";
 import { RiskDashboard, defaultRiskFilters, type RiskFilters } from "../features/dashboard";
 import { getDataStateCopy } from "../features/loading-states";
 import { useReducedMotionPreference } from "../motion/reduced-motion";
-import { Button, ResourceNavigation, SegmentedControl } from "../ui";
+import { Button, ResourceNavigation, SegmentedControl, SkipLink } from "../ui";
 import {
   dataStateOptions,
   getNextDataState,
   getNextDensity,
   getNextTheme,
   getStoredDensity,
-  getStoredTheme,
   persistDensity,
-  persistTheme,
   type DataState,
-  type DensityMode,
-  type ThemeMode
+  type DensityMode
 } from "./app-state";
+import { themeOptions, useThemePreference } from "./use-theme-preference";
 
 /**
  * Application shell that coordinates global UX state and command workflows.
  */
 export function App() {
-  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+  const [theme, setTheme] = useThemePreference();
   const [density, setDensity] = useState<DensityMode>(() => getStoredDensity());
   const [dataState, setDataState] = useState<DataState>("live");
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>("RISK-1042");
   const [filters, setFilters] = useState<RiskFilters>(defaultRiskFilters);
   const filterSearchRef = useRef<HTMLInputElement>(null);
+  const commandLauncherRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const reduceMotion = useReducedMotionPreference();
   const dataStateCopy = getDataStateCopy(dataState);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.density = density;
-    persistTheme(theme);
     persistDensity(density);
-  }, [density, theme]);
+  }, [density]);
+
+  const openCommandPalette = useCallback((opener: Element | null) => {
+    if (returnFocusRef.current) {
+      return;
+    }
+
+    returnFocusRef.current =
+      opener instanceof HTMLElement && opener !== document.body ? opener : commandLauncherRef.current;
+    setCommandPaletteOpen(true);
+  }, []);
+
+  useLayoutEffect(() => {
+    const target = returnFocusRef.current;
+    if (commandPaletteOpen || !target) {
+      return;
+    }
+
+    returnFocusRef.current = null;
+    if (target.isConnected) {
+      target.focus();
+    }
+    if (document.activeElement !== target) {
+      commandLauncherRef.current?.focus();
+    }
+  }, [commandPaletteOpen]);
 
   useEffect(() => {
     const handleCommandShortcut = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      if (!event.isComposing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setCommandPaletteOpen(true);
+        if (!event.repeat) {
+          openCommandPalette(document.activeElement);
+        }
       }
     };
 
     window.addEventListener("keydown", handleCommandShortcut);
     return () => window.removeEventListener("keydown", handleCommandShortcut);
-  }, []);
+  }, [openCommandPalette]);
 
   const clearFilters = () => setFilters(defaultRiskFilters);
-  const focusFilters = () => filterSearchRef.current?.focus();
 
   const commandActions = useMemo<CommandAction[]>(
     () => [
@@ -76,7 +100,9 @@ export function App() {
         label: "Focus risk filters",
         description: "Jump to the search field in the filter strip.",
         keywords: ["filter", "search", "risk"],
-        perform: focusFilters
+        perform: () => {
+          returnFocusRef.current = filterSearchRef.current;
+        }
       },
       {
         id: "clear-filters",
@@ -107,12 +133,13 @@ export function App() {
         perform: () => setExpandedId("RISK-1042")
       }
     ],
-    [density, theme]
+    [density, setTheme, theme]
   );
 
   return (
     <MotionConfig reducedMotion={reduceMotion ? "always" : "never"}>
-      <div className="app-shell" data-motion={reduceMotion ? "reduced" : "standard"}>
+      <div className="app-shell" data-motion={reduceMotion ? "reduced" : "standard"} inert={commandPaletteOpen}>
+        <SkipLink targetId="dashboard" />
         <header className="app-header">
           <div className="app-header__identity">
             <p className="app-header__eyebrow">Enterprise UX Motion Lab</p>
@@ -124,10 +151,7 @@ export function App() {
             <SegmentedControl
               ariaLabel="Theme"
               onChange={setTheme}
-              options={[
-                { label: "Light", value: "light" },
-                { label: "Dark", value: "dark" }
-              ]}
+              options={themeOptions}
               value={theme}
             />
             <SegmentedControl
@@ -145,7 +169,12 @@ export function App() {
               options={dataStateOptions}
               value={dataState}
             />
-            <Button onClick={() => setCommandPaletteOpen(true)} variant="primary">
+            <Button
+              aria-haspopup="dialog"
+              onClick={(event) => openCommandPalette(event.currentTarget)}
+              ref={commandLauncherRef}
+              variant="primary"
+            >
               Commands <kbd>Ctrl/Cmd K</kbd>
             </Button>
           </div>
@@ -161,14 +190,13 @@ export function App() {
           onFiltersChange={setFilters}
           reduceMotion={reduceMotion}
         />
-
-        <CommandPalette
-          actions={commandActions}
-          onClose={() => setCommandPaletteOpen(false)}
-          open={commandPaletteOpen}
-          reduceMotion={reduceMotion}
-        />
       </div>
+      <CommandPalette
+        actions={commandActions}
+        onClose={() => setCommandPaletteOpen(false)}
+        open={commandPaletteOpen}
+        reduceMotion={reduceMotion}
+      />
     </MotionConfig>
   );
 }

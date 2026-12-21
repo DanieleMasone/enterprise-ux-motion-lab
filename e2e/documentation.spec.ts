@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { applyTextSpacing, auditedViewports } from "./viewports";
 
 const guidePaths = ["user-guide", "engineering"];
-const guideViewports = [1920, 1440, 1280, 1024, 768, 430, 390, 375, 360];
 
 test.describe("published documentation", () => {
   test("links dashboard, guides, TypeDoc, and coverage with persisted theme", async ({ page }) => {
@@ -35,8 +35,9 @@ test.describe("published documentation", () => {
 
   test("keeps both guides readable on desktop and mobile", async ({ page }) => {
     for (const path of guidePaths) {
-      for (const width of guideViewports) {
-        await page.setViewportSize({ width, height: width >= 768 ? 900 : 780 });
+      for (const viewport of auditedViewports) {
+        const { width } = viewport;
+        await page.setViewportSize(viewport);
         await page.goto(`./${path}/`);
 
         await expect(page.getByRole("main")).toBeVisible();
@@ -56,6 +57,31 @@ test.describe("published documentation", () => {
         expect(overflow.documentOverflowX, `${path} should not overflow at ${width}px`).toBeLessThanOrEqual(1);
         expect(overflow.mainRight, `${path} content should fit at ${width}px`).toBeLessThanOrEqual(width + 1);
       }
+    }
+  });
+
+  test("bypasses guide navigation and scrolls the shortcuts table by keyboard", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("./user-guide/");
+
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("main")).toBeFocused();
+
+    const table = page.getByRole("region", { name: "Dashboard keyboard shortcuts" });
+    await table.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  });
+
+  test("reflows both guides with custom text spacing at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const path of guidePaths) {
+      await page.goto(`./${path}/`);
+      await expect(page.getByRole("main")).toBeVisible();
+      await applyTextSpacing(page);
+      expect(await page.locator("html").evaluate((element) => element.scrollWidth)).toBe(320);
     }
   });
 });

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { applyTextSpacing, auditedViewports } from "./viewports";
 
 async function openCommandPaletteWithShortcut(page: Page) {
   await expect(page.getByRole("button", { name: /commands/i })).toBeVisible();
-  await page.locator(".app-shell").click({ position: { x: 8, y: 8 } });
   await page.keyboard.down("Control");
   await page.keyboard.press("KeyK");
   await page.keyboard.up("Control");
@@ -12,18 +12,6 @@ async function openCommandPaletteWithShortcut(page: Page) {
 
   return dialog;
 }
-
-const auditedViewports = [
-  { width: 1920, height: 1080 },
-  { width: 1440, height: 900 },
-  { width: 1280, height: 800 },
-  { width: 1024, height: 768 },
-  { width: 768, height: 1024 },
-  { width: 430, height: 932 },
-  { width: 390, height: 844 },
-  { width: 375, height: 812 },
-  { width: 360, height: 800 }
-];
 
 test.describe("risk operations dashboard", () => {
   test("loads the operational surface", async ({ page }) => {
@@ -89,7 +77,7 @@ test.describe("risk operations dashboard", () => {
     await expect(page.getByText("Payments Gateway")).toBeVisible();
 
     const identityRow = page.getByRole("row", { name: /RISK-1038 Identity Provisioning/i });
-    await identityRow.getByRole("button", { name: "View" }).click();
+    await identityRow.getByRole("button", { name: /view details for identity provisioning/i }).click();
 
     const identityDetail = page.locator("#RISK-1038-detail");
     await expect(identityDetail.getByText("Root cause")).toBeVisible();
@@ -102,15 +90,95 @@ test.describe("risk operations dashboard", () => {
     await page.goto("./");
 
     await page.getByRole("button", { name: "Loading" }).click();
-    await expect(page.getByRole("status", { name: /loading operational risk data/i })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("Refreshing verified signals.");
 
     await page.getByRole("button", { name: "Empty" }).click();
     await expect(page.getByText("No verified risk signals")).toBeVisible();
     await expect(page.getByLabel("Search risks")).toBeVisible();
 
     await page.getByRole("button", { name: "Degraded" }).click();
-    await expect(page.getByText("Telemetry delay detected")).toBeVisible();
+    await expect(page.getByText("Telemetry delay detected", { exact: true })).toBeVisible();
     await expect(page.getByText("Payments Gateway")).toBeVisible();
+  });
+
+  test("isolates the modal and recovers focus when a command removes the opener", async ({ page }) => {
+    await page.setViewportSize({ width: 740, height: 320 });
+    await page.goto("./");
+
+    const launcher = page.getByRole("button", { name: /commands/i });
+    const opener = page.getByRole("button", { name: /hide details for payments gateway/i });
+    await opener.focus();
+    const dialog = await openCommandPaletteWithShortcut(page);
+    const search = dialog.getByLabel("Command search");
+    const close = dialog.getByRole("button", { name: "Close command palette" });
+
+    await expect(search).toBeFocused();
+    await expect(page.locator(".app-shell")).toHaveAttribute("inert", "");
+    await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden");
+    await page.locator(".app-shell input").evaluate((input) => (input as HTMLInputElement).focus());
+    await expect(search).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    const last = dialog.getByRole("button", { name: /expand top risk/i });
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+    await page.keyboard.press("Control+k");
+    await expect(search).toBeFocused();
+    await search.fill("cycle");
+    await page.keyboard.press("Enter");
+    await expect(launcher).toBeFocused();
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("Refreshing verified signals.");
+
+    await launcher.click();
+    await expect(search).toHaveValue("");
+    await page.mouse.click(2, 2);
+    await expect(launcher).toBeFocused();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("bypasses navigation, announces results, and supports keyboard table scrolling at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("./");
+
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("main")).toBeFocused();
+
+    const search = page.getByRole("searchbox", { name: "Search risks" });
+    const status = page.getByRole("status");
+    await search.fill("no matching service");
+    await expect(status).toHaveText("0 visible signals.");
+    await page.getByRole("button", { name: "Clear filters" }).last().click();
+    await expect(search).toBeFocused();
+    await expect(status).not.toHaveText("0 visible signals.");
+
+    const table = page.getByRole("region", { name: "Dense anomaly and risk signal table" });
+    await table.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+    const disclosure = page.getByRole("button", { name: /view details for identity provisioning/i });
+    await disclosure.focus();
+    await page.keyboard.press("Enter");
+    const detail = page.locator("#RISK-1038-detail");
+    await expect(detail).toBeVisible();
+    const { left, right, scrollLeft } = await detail.evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return { left, right, scrollLeft: element.closest(".risk-table-shell")?.scrollLeft ?? 0 };
+    });
+    expect(scrollLeft).toBeGreaterThan(0);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(320);
+
+    await applyTextSpacing(page);
+    expect(await page.locator("html").evaluate((element) => element.scrollWidth)).toBe(320);
   });
 
   test("keeps responsive layouts readable without page-level horizontal overflow", async ({ page }) => {

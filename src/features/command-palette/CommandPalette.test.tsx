@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { CommandPalette } from "./CommandPalette";
 import type { CommandAction } from "./command-palette";
@@ -75,54 +74,40 @@ describe("CommandPalette", () => {
 
     await user.type(screen.getByLabelText(/command search/i), "archive");
 
-    expect(screen.getByText("No matching commands")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No matching commands" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("No matching commands.");
   });
 
-  it("keeps keyboard focus inside the dialog and restores focus after close", async () => {
+  it("cycles focus between the visible close control, search, and command results", async () => {
     const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<CommandPalette actions={getActions()} onClose={onClose} open reduceMotion />);
 
-    function Harness() {
-      const [open, setOpen] = useState(false);
-
-      return (
-        <>
-          <button onClick={() => setOpen(true)} type="button">
-            Open commands
-          </button>
-          <CommandPalette actions={getActions()} onClose={() => setOpen(false)} open={open} reduceMotion />
-        </>
-      );
-    }
-
-    render(<Harness />);
-
-    const launcher = screen.getByRole("button", { name: "Open commands" });
-    await user.click(launcher);
-
-    const search = screen.getByLabelText(/command search/i);
-    await waitFor(() => expect(search).toHaveFocus());
-
-    await user.keyboard("{Shift>}{Tab}{/Shift}");
-    expect(screen.getByRole("button", { name: /clear filters/i })).toHaveFocus();
-
-    await user.keyboard("{Tab}");
+    const dialog = within(screen.getByRole("dialog"));
+    const search = dialog.getByLabelText(/command search/i);
+    const close = dialog.getByRole("button", { name: "Close command palette" });
     expect(search).toHaveFocus();
 
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(launcher).toHaveFocus());
+    await user.tab({ shift: true });
+    expect(close).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(dialog.getByRole("button", { name: /clear filters/i })).toHaveFocus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.tab();
+    expect(search).toHaveFocus();
 
-    await user.click(launcher);
-    await waitFor(() => expect(screen.getByLabelText(/command search/i)).toHaveFocus());
-    await user.click(screen.getByRole("button", { name: "Close command palette" }));
-    await waitFor(() => expect(launcher).toHaveFocus());
+    await user.click(close);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("prevents tab escape when no focusable dialog control is available", () => {
+  it("keeps both controls reachable with no commands", async () => {
+    const user = userEvent.setup();
     render(<CommandPalette actions={[]} onClose={vi.fn()} open reduceMotion />);
 
-    const dialog = screen.getByRole("dialog", { name: /command palette/i });
-    vi.spyOn(dialog, "querySelectorAll").mockReturnValue([] as unknown as NodeListOf<HTMLElement>);
-
-    expect(fireEvent.keyDown(dialog, { key: "Tab" })).toBe(false);
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Close command palette" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByLabelText(/command search/i)).toHaveFocus();
   });
 });

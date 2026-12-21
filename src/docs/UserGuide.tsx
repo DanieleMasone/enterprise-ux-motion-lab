@@ -58,7 +58,7 @@ export function UserGuide() {
         <ul>
           <li>Use <strong>Clear filters</strong> to restore the governed default set.</li>
           <li>Read priority context from signal, severity, status, owner, confidence, SLA, and impact columns.</li>
-          <li>On narrow screens, scroll the table horizontally; the signal column keeps compact region and recency context.</li>
+          <li>On narrow screens, tab to the risk table region and use the arrow keys to scroll across columns.</li>
         </ul>
       </section>
 
@@ -69,8 +69,7 @@ export function UserGuide() {
           row is expanded at a time, keeping the analyst oriented inside the queue.
         </p>
         <div className="documentation-note">
-          Expanded narrative content wraps inside the visible table shell on tablet and mobile, while dense columns remain
-          horizontally scrollable.
+          Expanded details stay in view when you scroll across the table on tablet and mobile.
         </div>
       </section>
 
@@ -78,11 +77,11 @@ export function UserGuide() {
         <h2>Commands and preferences</h2>
         <p>
           The command palette provides keyboard-first access to theme, density, filters, data-state previews, and top-risk
-          disclosure. Search the command list, then use Enter to execute the first match.
+          disclosure. Search the command list, then use Enter to execute the first match. Use Close or Escape to dismiss it.
         </p>
-        <div className="documentation-table-shell">
+        <div aria-labelledby="shortcuts-caption" className="documentation-table-shell" role="region" tabIndex={0}>
           <table>
-            <caption>Dashboard keyboard shortcuts</caption>
+            <caption id="shortcuts-caption">Dashboard keyboard shortcuts</caption>
             <thead>
               <tr>
                 <th scope="col">Shortcut</th>

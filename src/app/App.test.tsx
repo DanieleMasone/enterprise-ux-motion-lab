@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -40,10 +40,12 @@ describe("App", () => {
     await user.keyboard("{Control>}k{/Control}");
 
     expect(screen.getByRole("dialog", { name: /command palette/i })).toBeInTheDocument();
+    expect(screen.getByRole("main", { hidden: true }).closest(".app-shell")).toHaveAttribute("inert");
 
     await user.type(screen.getByLabelText(/command search/i), "critical");
     await user.click(screen.getByRole("button", { name: /show critical risks/i }));
 
+    expect(screen.getByRole("button", { name: /commands/i })).toHaveFocus();
     expect(screen.getByText("Payments Gateway")).toBeInTheDocument();
     expect(screen.queryByText("Warehouse Forecasting")).not.toBeInTheDocument();
   });
@@ -92,7 +94,7 @@ describe("App", () => {
     await user.keyboard("{Control>}k{/Control}");
     await user.type(screen.getByLabelText(/command search/i), "cycle");
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("status", { name: /loading operational risk data/i })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByRole("status")).toHaveTextContent("Refreshing verified signals.");
   });
 
   it("reflects reduced-motion system preference on the shell", async () => {

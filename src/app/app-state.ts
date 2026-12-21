@@ -101,6 +101,6 @@ export function getNextDensity(density: DensityMode): DensityMode {
  * Advances the demo data state in a predictable sequence for keyboard commands.
  */
 export function getNextDataState(state: DataState): DataState {
-  const order: DataState[] = ["live", "loading", "empty", "degraded"];
-  return order[(order.indexOf(state) + 1) % order.length];
+  const nextIndex = (dataStateOptions.findIndex(({ value }) => value === state) + 1) % dataStateOptions.length;
+  return dataStateOptions[nextIndex].value;
 }

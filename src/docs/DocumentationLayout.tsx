@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { getStoredTheme, persistTheme, type ThemeMode } from "../app/app-state";
-import { ResourceNavigation, SegmentedControl, type ResourcePage } from "../ui";
+import type { ReactNode } from "react";
+import { themeOptions, useThemePreference } from "../app/use-theme-preference";
+import { ResourceNavigation, SegmentedControl, SkipLink, type ResourcePage } from "../ui";
 
 export interface GuideSection {
   id: string;
@@ -27,18 +27,11 @@ export function DocumentationLayout({
   title,
   children
 }: DocumentationLayoutProps) {
-  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    persistTheme(theme);
-  }, [theme]);
+  const [theme, setTheme] = useThemePreference();
 
   return (
     <div className="documentation-shell">
-      <a className="skip-link" href="#guide-content">
-        Skip to guide content
-      </a>
+      <SkipLink targetId="guide-content" />
 
       <header className="documentation-header">
         <div className="documentation-header__top">
@@ -47,12 +40,9 @@ export function DocumentationLayout({
             <span>Risk operations documentation</span>
           </div>
           <SegmentedControl
-            ariaLabel="Documentation theme"
+            ariaLabel="Theme"
             onChange={setTheme}
-            options={[
-              { label: "Light", value: "light" },
-              { label: "Dark", value: "dark" }
-            ]}
+            options={themeOptions}
             value={theme}
           />
         </div>

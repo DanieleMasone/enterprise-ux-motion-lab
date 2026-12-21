@@ -37,11 +37,13 @@ describe("RiskDashboard", () => {
     await user.type(screen.getByLabelText(/search risks/i), "payments");
 
     expect(screen.getByText("Payments Gateway")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("1 visible signal.");
     expect(screen.queryByText("Identity Provisioning")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /clear filters/i }));
 
     expect(screen.getByText("Identity Provisioning")).toBeInTheDocument();
+    expect(screen.getByLabelText(/search risks/i)).toHaveFocus();
   });
 
   it("applies region, status, and severity controls", async () => {
@@ -69,19 +71,24 @@ describe("RiskDashboard", () => {
 
     expect(firstRow).not.toBeNull();
 
-    await user.click(within(firstRow!).getByRole("button", { name: /view/i }));
+    const disclosure = within(firstRow!).getByRole("button", { name: /view details for payments gateway/i });
+    expect(disclosure).not.toHaveAttribute("aria-controls");
+    await user.click(disclosure);
 
+    expect(disclosure).toHaveAttribute("aria-controls", "RISK-1042-detail");
     expect(screen.getByText(/shift 18% of traffic/i)).toBeInTheDocument();
 
-    await user.click(within(firstRow!).getByRole("button", { name: /hide/i }));
+    await user.click(disclosure);
 
+    expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    expect(disclosure).not.toHaveAttribute("aria-controls");
     await waitFor(() => expect(screen.queryByText(/shift 18% of traffic/i)).not.toBeInTheDocument());
   });
 
   it("shows the loading skeleton when data is refreshing", () => {
     render(<DashboardHarness dataState="loading" />);
 
-    expect(screen.getByRole("status", { name: /loading operational risk data/i })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Refreshing verified signals.");
   });
 
   it("shows a recoverable empty state when filters remove every row", async () => {
@@ -97,6 +104,7 @@ describe("RiskDashboard", () => {
     await user.click(within(emptyState!).getByRole("button", { name: "Clear filters" }));
 
     expect(screen.getByText("Payments Gateway")).toBeInTheDocument();
+    expect(screen.getByLabelText(/search risks/i)).toHaveFocus();
   });
 
   it("shows an empty state with no fake table rows", () => {

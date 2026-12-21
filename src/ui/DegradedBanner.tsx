@@ -13,7 +13,7 @@ export function DegradedBanner({ visible }: DegradedBannerProps) {
   }
 
   return (
-    <section className="degraded-banner" role="status" aria-live="polite">
+    <section className="degraded-banner">
       <StatusBadge label="degraded" />
       <div>
         <strong>Telemetry delay detected</strong>
