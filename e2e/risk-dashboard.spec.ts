@@ -146,6 +146,7 @@ test.describe("risk operations dashboard", () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("./");
 
+    await expect(page.getByRole("heading", { name: "Operational risk queue", level: 1 })).toBeVisible();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
     await page.keyboard.press("Enter");
