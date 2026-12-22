@@ -144,6 +144,12 @@ export function EngineeringGuide() {
           later steps.
         </p>
         <p>
+          CodeQL runs in a separate workflow on pushes to main, pull requests targeting main, and manual dispatch.
+          JavaScript/TypeScript and GitHub Actions analysis run in parallel using the default security queries and a
+          build-free setup. Results go to GitHub code scanning. Run <code>npm audit</code> during manual dependency
+          maintenance to check the resolved dependency tree against published advisories.
+        </p>
+        <p>
           The authored guides are Vite build entries at <code>/user-guide/</code> and <code>/engineering/</code>. TypeDoc stays
           at <code>/docs/</code>, and coverage stays at <code>/coverage/</code>.
         </p>
@@ -158,13 +164,19 @@ export function EngineeringGuide() {
           <li>Chromium-only E2E coverage preserves CI speed while exercising the critical integrated workflows.</li>
         </ul>
         <p>
+          TypeDoc 0.28.20 uses minimatch 10.2.6 to read repository-owned paths and globs during documentation builds.
+          GitHub lists CVE-2026-118764 and CVE-2026-140006 for that version. The patched minimatch 11 series removes
+          the matching method TypeDoc needs, and the documentation build fails with that override. This build-only
+          exposure is temporarily accepted until a compatible TypeDoc release or minimatch backport is available.
+        </p>
+        <p>
           Production output is measured with Vite and <code>npm run build:stats</code>. The multi-page build shares React and
           authored-guide infrastructure across entries; bundle measurements should be refreshed whenever source or guide
           architecture changes.
         </p>
         <p>
-          The current Vite build reports approximately <strong>367.99 kB</strong> of dashboard JavaScript
-          (<strong>117.24 kB</strong> gzip) and <strong>16.31 kB</strong> of dashboard CSS
+          The current Vite build reports approximately <strong>365.79 kB</strong> of dashboard JavaScript
+          (<strong>116.60 kB</strong> gzip) and <strong>16.31 kB</strong> of dashboard CSS
           (<strong>4.35 kB</strong> gzip), including shared UI assets.
         </p>
       </section>
