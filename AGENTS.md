@@ -71,11 +71,13 @@ This repository demonstrates senior frontend architecture and functional UX moti
 - Install Playwright browsers only for the E2E step, and use Chromium unless another browser adds clear value.
 - Avoid obsolete GitHub Actions versions.
 - Pin GitHub Actions to commit SHAs verified against upstream releases. Keep Pages write and OIDC permissions in the deployment job.
+- Keep CodeQL separate from Pages CI. Use build-free JavaScript/TypeScript and Actions scans on pushes to main, pull requests targeting main, and manual dispatch.
 
 ## Dependency Policy
 
 - Dependency maintenance is manual. Do not add Dependabot, Renovate, scheduled version checks, automated update pull requests, or persistent update tooling.
 - Target Node.js 24 LTS in local development and CI, with `@types/node` on major 24.
+- Keep development and preview loopback-only by default and check dependency advisories during manual dependency maintenance.
 - Do not introduce unnecessary dependencies.
 - Prefer mature, maintainable, enterprise-appropriate packages.
 - Avoid hype-driven animation or UI libraries.

@@ -15,6 +15,7 @@ The application models an internal risk operations dashboard. Motion clarifies s
 - [TypeDoc API reference](https://danielemasone.github.io/enterprise-ux-motion-lab/docs/)
 - [Coverage report](https://danielemasone.github.io/enterprise-ux-motion-lab/coverage/)
 - [CI workflow](https://github.com/DanieleMasone/enterprise-ux-motion-lab/actions/workflows/pages.yml)
+- [CodeQL security workflow](.github/workflows/codeql.yml)
 - [Accessibility checklist](project-docs/accessibility-checklist.md)
 
 ## Product Overview
@@ -51,10 +52,15 @@ Generated application, documentation, coverage, Pages, and Playwright output sta
 
 ## Local Development
 
+Use Node.js 24 LTS at version 24.24.0 or a later 24.x release.
+
 ```bash
 npm ci
 npm run dev
 ```
+
+Development and preview bind to loopback by default. To test from another device on a trusted network, opt in with
+`npm run dev -- --host 0.0.0.0` or `npm run preview -- --host 0.0.0.0`.
 
 Useful focused commands:
 
